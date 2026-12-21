@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>СТОП-ВОДА — Генератор диалоговых сценариев для Shorts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span></span>
+      </div>
+      <div>
+        <div class="brand-title">СТОП-ВОДА</div>
+        <div class="brand-sub">Сценарная комната для вертикальных диалогов</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btnHistory" class="btn btn-ghost" type="button" title="Сохранённые сценарии">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+        История <span id="historyCount" class="badge-count">0</span>
+      </button>
+      <button id="btnPromptInspector" class="btn btn-ghost" type="button" title="Посмотреть и скопировать системный промт">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        Промты
+      </button>
+      <button id="btnApiSettings" class="btn btn-outline" type="button">
+        <span id="apiStatusDot" class="status-dot"></span>
+        <span id="apiStatusLabel">API / Режим промтов</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left Sidebar: Controls -->
+    <aside class="sidebar">
+      <div class="sidebar-scroll">
+        <!-- Theme / Topic -->
+        <section class="panel">
+          <div class="panel-header">
+            <span class="step-index">01</span>
+            <h2>Тема и контекст</h2>
+          </div>
+          <label class="field">
+            <span class="field-label">О чём диалог / спор / история</span>
+            <textarea id="topicInput" rows="3" placeholder="Например: друг взял ипотеку на 30 лет ради собаки, и остальные пытаются понять его логику"></textarea>
+          </label>
+          <div class="row-2">
+            <label class="field">
+              <span class="field-label">Формат</span>
+              <select id="formatSelect"></select>
+            </label>
+            <label class="field">
+              <span class="field-label">Длительность</span>
+              <select id="durationSelect">
+                <option value="30">30 сек (~70 слов)</option>
+                <option value="45">45 сек (~105 слов)</option>
+                <option value="60" selected>60 сек (~140 слов)</option>
+                <option value="75">75 сек (~175 слов)</option>
+              </select>
+            </label>
+          </div>
+          <label class="field">
+            <span class="field-label">Место действия (опционально)</span>
+            <input id="settingInput" type="text" placeholder="Кухня ночью, машина, очередь в поликлинике, бар...">
+          </label>
+        </section>
+
+        <!-- Characters (2-4) -->
+        <section class="panel">
+          <div class="panel-header">
+            <span class="step-index">02</span>
+            <h2>Персонажи <span class="muted-tag">мин. 2</span></h2>
+            <div class="speaker-count-control" role="group" aria-label="Количество персонажей">
+              <button type="button" class="count-btn" data-count="2">2</button>
+              <button type="button" class="count-btn" data-count="3">3</button>
+              <button type="button" class="count-btn" data-count="4">4</button>
+            </div>
+          </div>
+          <div id="speakersContainer" class="speakers-list"></div>
+        </section>
+
+        <!-- Tone & Fine Tuning -->
+        <section class="panel">
+          <div class="panel-header">
+            <span class="step-index">03</span>
+            <h2>Тон и тонкая настройка</h2>
+          </div>
+          <div id="tonePresets" class="chip-grid" role="group" aria-label="Пресеты тона"></div>
+
+          <div class="sliders-list">
+            <div class="slider-item">
+              <div class="slider-meta">
+                <span>Абсурдность</span>
+                <span id="valAbsurdity" class="slider-val">35</span>
+              </div>
+              <input id="sliderAbsurdity" type="range" min="0" max="100" value="35">
+              <div class="slider-ends"><span>Бытовой реализм</span><span>Дикий сюр</span></div>
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-meta">
+                <span>Жёсткость / Провокация</span>
+                <span id="valEdginess" class="slider-val">55</span>
+              </div>
+              <input id="sliderEdginess" type="range" min="0" max="100" value="55">
+              <div class="slider-ends"><span>Мягко и безопасно</span><span>На грани фола</span></div>
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-meta">
+                <span>Плотность юмора</span>
+                <span id="valHumorDensity" class="slider-val">60</span>
+              </div>
+              <input id="sliderHumorDensity" type="range" min="0" max="100" value="60">
+              <div class="slider-ends"><span>Интересная беседа</span><span>Панч каждые 5 сек</span></div>
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-meta">
+                <span>Скорость перепалки</span>
+                <span id="valTempo" class="slider-val">70</span>
+              </div>
+              <input id="sliderTempo" type="range" min="0" max="100" value="70">
+              <div class="slider-ends"><span>Неспешный диалог</span><span>Перебивания</span></div>
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-meta">
+                <span>Уровень иронии / цинизма</span>
+                <span id="valIrony" class="slider-val">65</span>
+              </div>
+              <input id="sliderIrony" type="range" min="0" max="100" value="65">
+              <div class="slider-ends"><span>Добродушно</span><span>Сухой сарказм</span></div>
+            </div>
+          </div>
+
+          <label class="field mt-12">
+            <span class="field-label">Свой вектор стиля / референс (опционально)</span>
+            <input id="styleNoteInput" type="text" placeholder="Например: как бытовой спор в духе раннего Квартета И, без пошлости">
+          </label>
+        </section>
+
+        <!-- Guardrails / Anti-cringe -->
+        <section class="panel">
+          <div class="panel-header">
+            <span class="step-index">04</span>
+            <h2>Ограничители и стоп-лист</h2>
+          </div>
+          <div id="guardrailsList" class="toggles-list"></div>
+          <label class="field mt-12">
+            <span class="field-label">Свои запрещённые слова / темы (через запятую)</span>
+            <input id="customBannedInput" type="text" placeholder="кринж, краш, жиза, лайфхак, коуч, инфоцыгане">
+          </label>
+          <label class="field mt-10">
+            <span class="field-label">Лимит мата</span>
+            <select id="profanitySelect">
+              <option value="none" selected>Без мата (чисто)</option>
+              <option value="mild">Лёгкая резкость (блин, чёрт, хрен)</option>
+              <option value="bip">С запикиванием (1–2 акцента)</option>
+            </select>
+          </label>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Right Stage: Script Room -->
+    <section class="stage">
+      <!-- Pipeline Action Bar -->
+      <div class="pipeline-bar">
+        <div class="pipeline-steps">
+          <button type="button" class="pipe-tab active" data-tab="hooks">
+            <span class="pipe-num">1</span> Хуки и углы
+          </button>
+          <button type="button" class="pipe-tab" data-tab="script">
+            <span class="pipe-num">2</span> Сценарий
+          </button>
+          <button type="button" class="pipe-tab" data-tab="critic">
+            <span class="pipe-num">3</span> Критик (анти-вода)
+          </button>
+        </div>
+
+        <div class="pipeline-ctas">
+          <button id="btnShuffle" class="btn btn-ghost" type="button" title="Случайно заполнить все настройки без запуска генерации">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          </button>
+          <button id="btnRandomFull" class="btn btn-random" type="button" title="Случайно настроить всё и сразу сгенерировать сценарий с критиком">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
+            Рандом
+          </button>
+          <button id="btnGenHooks" class="btn btn-secondary" type="button">
+            Сгенерировать хуки
+          </button>
+          <button id="btnGenFull" class="btn btn-primary" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Сценарий + Критик
+          </button>
+        </div>
+      </div>
+
+      <!-- Status / Error Banner -->
+      <div id="statusBanner" class="status-banner hidden" role="status">
+        <div id="statusSpinner" class="spinner hidden"></div>
+        <span id="statusText"></span>
+        <button id="btnDismissBanner" class="icon-btn" type="button" aria-label="Закрыть">&times;</button>
+      </div>
+
+      <!-- Tab: Hooks -->
+      <div id="tabHooks" class="tab-view active">
+        <div class="stage-intro">
+          <div>
+            <h3>Этап 1 — Выбор угла и хука</h3>
+            <p>Сначала генерируем 4 разных захода на конфликт — чтобы сразу отсечь скучную тему до написания сценария.</p>
+          </div>
+          <button id="btnCopyHooksPrompt" class="btn btn-ghost btn-sm" type="button">Скопировать промт хуков</button>
+        </div>
+
+        <div id="hooksList" class="hooks-grid">
+          <div class="empty-card">
+            <div class="empty-title">Пока нет хуков</div>
+            <p>Введите тему слева и нажмите <strong>«Сгенерировать хуки»</strong> (или сразу <strong>«Сценарий + Критик»</strong>). Если API-ключ не задан — можно скопировать готовый промт и вставить его в бесплатный чат Gemini / ChatGPT.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Script -->
+      <div id="tabScript" class="tab-view">
+        <div class="script-toolbar">
+          <div class="metrics">
+            <div class="metric">
+              <span class="metric-label">Слов</span>
+              <span id="metricWords" class="metric-val">0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Лимит</span>
+              <span id="metricLimit" class="metric-val">140</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Хронометраж</span>
+              <span id="metricDuration" class="metric-val">0 сек</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Реплик</span>
+              <span id="metricLines" class="metric-val">0</span>
+            </div>
+          </div>
+
+          <div class="toolbar-actions">
+            <button id="btnToggleEdit" class="btn btn-ghost btn-sm" type="button">Редактировать</button>
+            <button id="btnRunCritic" class="btn btn-secondary btn-sm" type="button">Прогнать критика</button>
+            <button id="btnCopyScript" class="btn btn-ghost btn-sm" type="button">Копировать</button>
+            <button id="btnDownloadMd" class="btn btn-ghost btn-sm" type="button">Скачать .md</button>
+          </div>
+        </div>
+
+        <!-- Micro-rewrite buttons -->
+        <div class="quick-edits" role="group" aria-label="Быстрые правки">
+          <span class="quick-label">Докрутить:</span>
+          <button type="button" class="chip-action" data-action="shorter">Короче на 20%</button>
+          <button type="button" class="chip-action" data-action="hook">Острее хук (0–3 сек)</button>
+          <button type="button" class="chip-action" data-action="conflict">Жёстче конфликт</button>
+          <button type="button" class="chip-action" data-action="voices">Развести голоса</button>
+          <button type="button" class="chip-action" data-action="twist">Другой финал / твист</button>
+          <button type="button" class="chip-action" data-action="lessCringe">Убрать натужные шутки</button>
+        </div>
+
+        <div id="selectedHookPill" class="selected-hook-pill hidden"></div>
+
+        <!-- Rendered Script View -->
+        <div id="scriptViewer" class="script-viewer">
+          <div class="empty-card">
+            <div class="empty-title">Рабочий стол пуст</div>
+            <p>Запустите генерацию или нажмите «Редактировать», чтобы вставить черновик из любого чата и прогнать его через встроенного критика и счётчик хронометража.</p>
+          </div>
+        </div>
+
+        <!-- Editable Script Textarea -->
+        <textarea id="scriptEditor" class="script-editor hidden" rows="20" placeholder="[00:00–00:03]&#10;МАКС: ...&#10;ДИМА: ..."></textarea>
+      </div>
+
+      <!-- Tab: Critic -->
+      <div id="tabCritic" class="tab-view">
+        <div class="stage-intro">
+          <div>
+            <h3>Этап 3 — Беспощадный редактор</h3>
+            <p>Проверяет сценарий на воду, плоские шутки, одинаковые голоса и слабый хук. Выставляет оценки и даёт отжатую версию.</p>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btnCopyCriticPrompt" class="btn btn-ghost btn-sm" type="button">Скопировать промт критика</button>
+            <button id="btnApplyCritic" class="btn btn-primary btn-sm hidden" type="button">Применить правку</button>
+          </div>
+        </div>
+
+        <div id="criticScores" class="scores-grid hidden"></div>
+        <div id="criticBody" class="critic-body">
+          <div class="empty-card">
+            <div class="empty-title">Разбор ещё не запускался</div>
+            <p>Когда в редакторе есть сценарий, нажмите <strong>«Прогнать критика»</strong> (или используйте кнопку <strong>«Сценарий + Критик»</strong> для автоматического двойного прохода).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: API Settings -->
+  <div id="modalApi" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalApiTitle">
+    <div class="modal-backdrop" data-close="modalApi"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalApiTitle">Подключение ИИ (бесплатно / свой ключ)</h3>
+        <button type="button" class="icon-btn" data-close="modalApi">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span class="field-label">Провайдер</span>
+          <select id="apiProvider">
+            <option value="gemini">Google Gemini API (есть бесплатный тир)</option>
+            <option value="openai">OpenAI-совместимый (Groq, OpenRouter, Ollama)</option>
+            <option value="manual">Только режим промтов (без API-ключа)</option>
+          </select>
+        </label>
+
+        <div id="geminiFields">
+          <div class="callout">
+            Бесплатный ключ можно получить в <strong>Google AI Studio</strong> (<code>aistudio.google.com</code> → Get API key). Ключ хранится только в <code>localStorage</code> вашего браузера и уходит напрямую в Google.
+          </div>
+          <label class="field mt-10">
+            <span class="field-label">Gemini API Key</span>
+            <input id="geminiKey" type="password" placeholder="AIzaSy...">
+          </label>
+          <label class="field mt-10">
+            <span class="field-label">Модель</span>
+            <select id="geminiModel">
+              <option value="gemini-2.5-flash" selected>gemini-2.5-flash (быстро, бесплатно, лучше всего)</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash (запасная быстрая)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro (умнее, медленнее)</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="openaiFields" class="hidden">
+          <div class="callout">
+            Подойдёт любой бесплатный эндпоинт: <strong>Groq</strong> (<code>https://api.groq.com/openai/v1</code>), <strong>OpenRouter</strong> (<code>https://openrouter.ai/api/v1</code>) или локальная <strong>Ollama</strong> (<code>http://localhost:11434/v1</code>).
+          </div>
+          <label class="field mt-10">
+            <span class="field-label">Base URL</span>
+            <input id="openaiBaseUrl" type="text" placeholder="https://openrouter.ai/api/v1">
+          </label>
+          <label class="field mt-10">
+            <span class="field-label">API Key</span>
+            <input id="openaiKey" type="password" placeholder="sk-... (для Ollama можно оставить пустым)">
+          </label>
+          <label class="field mt-10">
+            <span class="field-label">Имя модели</span>
+            <input id="openaiModel" type="text" placeholder="meta-llama/llama-3.3-70b-instruct:free">
+          </label>
+        </div>
+
+        <div id="manualFields" class="hidden">
+          <div class="callout">
+            Без ключа все кнопки копирования промтов работают на 100%: настраиваете фильтры слева → открываете <strong>«Промты»</strong> → вставляете в бесплатный чат Gemini / ChatGPT / Claude → копируете ответ обратно сюда для подсчёта слов и критика.
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnTestApi" class="btn btn-ghost" type="button">Проверить соединение</button>
+        <button id="btnSaveApi" class="btn btn-primary" type="button">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Prompt Inspector -->
+  <div id="modalPrompts" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalPromptsTitle">
+    <div class="modal-backdrop" data-close="modalPrompts"></div>
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3 id="modalPromptsTitle">Собранные промты (можно копировать в любой чат)</h3>
+        <button type="button" class="icon-btn" data-close="modalPrompts">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="inspector-tabs">
+          <button type="button" class="insp-tab active" data-insp="system">Системный + Анти-вода</button>
+          <button type="button" class="insp-tab" data-insp="hooks">Этап 1: Хуки</button>
+          <button type="button" class="insp-tab" data-insp="script">Этап 2: Сценарий</button>
+          <button type="button" class="insp-tab" data-insp="critic">Этап 3: Критик</button>
+        </div>
+        <textarea id="inspectorOutput" class="prompt-code" readonly rows="18"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCopyInspector" class="btn btn-primary" type="button">Скопировать этот промт</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer: History -->
+  <div id="modalHistory" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalHistoryTitle">
+    <div class="modal-backdrop" data-close="modalHistory"></div>
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3 id="modalHistoryTitle">История сценариев (сохраняется в браузере)</h3>
+        <button type="button" class="icon-btn" data-close="modalHistory">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="historyList" class="history-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnClearHistory" class="btn btn-ghost" type="button">Очистить историю</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
